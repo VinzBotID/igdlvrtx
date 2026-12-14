@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Instagram Downloader By Vortex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EAE8E3; --text: #1A1A1A; --border: #1A1A1A; --surface: #F4F2ED;
+    --btn-primary: #1A1A1A; --btn-primary-text: #EAE8E3;
+    --shadow: 4px 4px 0px #1A1A1A; --shadow-active: 0px 0px 0px #1A1A1A;
+    --input-bg: transparent;
+    --font-main: 'Space Grotesk', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #121212; --text: #EAE8E3; --border: #EAE8E3; --surface: #1E1E1E;
+    --btn-primary: #EAE8E3; --btn-primary-text: #121212;
+    --shadow: 4px 4px 0px #EAE8E3; --shadow-active: 0px 0px 0px #EAE8E3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background-color: var(--bg); color: var(--text); font-family: var(--font-main);
+    transition: background-color 0.3s, color 0.3s; min-height: 100vh;
+    display: flex; flex-direction: column; overflow-x: hidden;
+  }
+
+  /* --- HEADER --- */
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 24px; border-bottom: 2px solid var(--border);
+    position: sticky; top: 0; background-color: var(--bg); z-index: 100;
+  }
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 40px; height: 40px; background-color: var(--text); color: var(--bg);
+    display: flex; justify-content: center; align-items: center; border-radius: 8px;
+  }
+  .logo-text { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+  .header-actions { display: flex; gap: 16px; align-items: center; }
+
+  .icon-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 24px; height: 24px; stroke: var(--text); stroke-width: 2; fill: none; transition: transform 0.1s; }
+  .icon-btn:active svg { transform: scale(0.9); }
+
+  /* --- SIDEBAR (2 Menu) --- */
+  .sidebar {
+    position: fixed; top: 0; right: -300px; width: 300px; height: 100vh;
+    background-color: var(--surface); border-left: 2px solid var(--border);
+    z-index: 200; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .sidebar.open { right: 0; }
+  .sidebar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 8px;
+  }
+  .sidebar-title { font-weight: 700; font-family: var(--font-mono); text-transform: uppercase; }
+  .sidebar-link {
+    display: flex; align-items: center; gap: 12px; text-decoration: none;
+    color: var(--text); font-weight: 600; padding: 16px;
+    border: 2px solid var(--border); border-radius: 12px; background-color: var(--bg);
+    box-shadow: var(--shadow); transition: all 0.1s ease;
+  }
+  .sidebar-link:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .sidebar-link svg { width: 20px; height: 20px; fill: currentColor; }
+
+  .overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.5); z-index: 150; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .overlay.active { opacity: 1; pointer-events: auto; }
+
+  /* --- MAIN --- */
+  main {
+    padding: 24px; max-width: 480px; margin: 0 auto; width: 100%;
+    flex: 1; display: flex; flex-direction: column; gap: 24px;
+  }
+
+  .stagger-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; line-height: 1.2; }
+  .stagger-word { display: inline-block; opacity: 0; transform: translateY(10px); animation: fadeUp 0.4s forwards; }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+  .form-group { display: flex; flex-direction: column; gap: 12px; }
+  .label-row { display: flex; align-items: baseline; gap: 8px; }
+  label { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .label-hint { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text); opacity: 0.6; letter-spacing: 1px; text-transform: uppercase; }
+
+  input[type="text"] {
+    width: 100%; padding: 16px; font-size: 0.95rem; font-family: var(--font-main);
+    font-weight: 600; background-color: var(--input-bg); border: 2px solid var(--border);
+    border-radius: 12px; color: var(--text); outline: none; transition: border-color 0.2s;
+  }
+  input[type="text"]::placeholder { color: var(--text); opacity: 0.4; font-weight: 400; }
+  input[type="text"]:focus { border-color: var(--text); box-shadow: 2px 2px 0px var(--border); }
+
+  .btn-main {
+    width: 100%; padding: 16px; font-size: 1rem; font-family: var(--font-main);
+    font-weight: 700; border: 2px solid var(--border); border-radius: 12px;
+    background-color: var(--btn-primary); color: var(--btn-primary-text);
+    cursor: pointer; box-shadow: var(--shadow); transition: all 0.1s ease;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+  }
+  .btn-main:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .btn-main:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .btn-main svg { width: 20px; height: 20px; fill: currentColor; }
+
+  /* Result Card */
+  .result-container { display: none; flex-direction: column; gap: 16px; margin-top: 8px; }
+  .result-container.show { display: flex; }
+
+  .media-card {
+    border: 2px solid var(--border); border-radius: 16px; overflow: hidden;
+    box-shadow: var(--shadow); background-color: var(--surface);
+    display: flex; flex-direction: column;
+  }
+  .media-thumb {
+    width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #000; display: block;
+  }
+  .media-info {
+    padding: 14px; display: flex; flex-direction: column; gap: 6px;
+    border-bottom: 2px solid var(--border);
+  }
+  .media-title {
+    font-weight: 700; font-size: 0.95rem; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .media-user { font-family: var(--font-mono); font-size: 0.75rem; opacity: 0.7; }
+
+  .download-options {
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .options-title {
+    font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase;
+    opacity: 0.7; margin-bottom: 2px;
+  }
+
+  /* Select Dropdown Kualitas */
+  .select-wrapper { position: relative; width: 100%; }
+  .quality-select {
+    width: 100%; padding: 14px 44px 14px 14px;
+    border: 2px solid var(--border); border-radius: 10px;
+    background-color: var(--bg); color: var(--text);
+    font-family: var(--font-main); font-weight: 700; font-size: 0.9rem;
+    cursor: pointer; outline: none;
+    appearance: none; -webkit-appearance: none; -moz-appearance: none;
+    box-shadow: 2px 2px 0px var(--border);
+    transition: all 0.1s ease;
+  }
+  .quality-select:focus { transform: translate(2px, 2px); box-shadow: 0px 0px 0px var(--border); }
+  .quality-select option {
+    background-color: var(--bg); color: var(--text);
+    font-weight: 600; padding: 10px;
+  }
+  .select-arrow {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; stroke: var(--text); fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    pointer-events: none;
+  }
+
+  .btn-download-final {
+    width: 100%; padding: 14px; font-size: 0.95rem;
+    font-family: var(--font-main); font-weight: 700;
+    border: 2px solid var(--border); border-radius: 10px;
+    background-color: var(--btn-primary); color: var(--btn-primary-text);
+    cursor: pointer; box-shadow: var(--shadow);
+    transition: all 0.1s ease;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+  }
+  .btn-download-final:active { transform: translate(4px, 4px); box-shadow: var(--shadow-active); }
+  .btn-download-final:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .btn-download-final svg {
+    width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* Spinner */
+  .spinner {
+    width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3);
+    border-radius: 50%; border-top-color: var(--btn-primary-text);
+    animation: spin 0.8s linear infinite;
+  }
+  [data-theme="dark"] .spinner { border-color: rgba(0,0,0,0.3); border-top-color: var(--btn-primary-text); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .status-text {
+    font-family: var(--font-mono); font-size: 0.8rem; text-align: center;
+    margin-top: -8px; min-height: 16px; word-break: break-word; line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- SIDEBAR (2 Menu) -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">MENU UTAMA</span>
+      <button class="icon-btn" id="closeSidebar">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <a href="https://vortexx.biz.id" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Website Utama
+    </a>
+
+    <a href="https://whatsapp.com/channel/0029Vb65oya2Jl8IkD5zyM2a" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Saluran WhatsApp
+    </a>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+      </div>
+      <span class="logo-text">Vortex IG</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle Tema">
+        <svg id="icon-sun" viewBox="0 0 24 24" style="display:none;"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg id="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+      <button class="icon-btn" id="openSidebar" aria-label="Buka Menu">
+        <svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <div>
+      <h1 class="stagger-title" id="mainTitle">Instagram Downloader</h1>
+      <p class="label-hint" style="margin-top: 4px;">Unduh Reels, Feed & TV</p>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label for="igUrl">LINK INSTAGRAM</label>
+        <span class="label-hint">Wajib Diisi</span>
+      </div>
+      <input type="text" id="igUrl" placeholder="https://www.instagram.com/reel/..." autocomplete="off">
+    </div>
+
+    <button class="btn-main" id="generateBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Download Sekarang!
+    </button>
+
+    <div class="status-text" id="statusText"></div>
+
+    <div class="result-container" id="resultContainer"></div>
+  </main>
+
+<script>
+  const API_BASE = 'https://apiii-xrina.my.id/download/instagram2';
+
+  const igUrlInput = document.getElementById('igUrl');
+  const generateBtn = document.getElementById('generateBtn');
+  const statusText = document.getElementById('statusText');
+  const resultContainer = document.getElementById('resultContainer');
+
+  const themeToggle = document.getElementById('themeToggle');
+  const iconSun = document.getElementById('icon-sun');
+  const iconMoon = document.getElementById('icon-moon');
+  const openSidebarBtn = document.getElementById('openSidebar');
+  const closeSidebarBtn = document.getElementById('closeSidebar');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+
+  function init() {
+    initTheme();
+    staggerText(document.getElementById('mainTitle'));
+  }
+
+  function staggerText(element) {
+    const text = element.innerText;
+    element.innerHTML = '';
+    text.split(' ').forEach((word, index) => {
+      const span = document.createElement('span');
+      span.innerText = word + ' ';
+      span.className = 'stagger-word';
+      span.style.animationDelay = `${index * 0.1}s`;
+      element.appendChild(span);
+    });
+  }
+
+  // --- GENERATE LOGIC ---
+  generateBtn.addEventListener('click', async () => {
+    const url = igUrlInput.value.trim();
+
+    if (!url) {
+      statusText.innerHTML = '<span style="color: #ff6b6b;">Link Instagram wajib diisi!</span>';
+      igUrlInput.focus();
+      return;
+    }
+
+    if (!url.includes('instagram.com')) {
+      statusText.innerHTML = '<span style="color: #ff6b6b;">Link tidak valid. Harus dari instagram.com</span>';
+      return;
+    }
+
+    resultContainer.innerHTML = '';
+    resultContainer.classList.remove('show');
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = '<div class="spinner"></div> Memproses...';
+    statusText.innerHTML = 'Mengambil data dari Instagram...';
+
+    try {
+      const apiUrl = `${API_BASE}?url=${encodeURIComponent(url)}`;
+      const response = await fetch(apiUrl);
+      const json = await response.json();
+
+      console.log('API Response:', json);
+
+      if (!json || !json.status || !json.data) {
+        throw new Error('Gagal mengambil data. Pastikan link valid & publik.');
+      }
+
+      renderResult(json.data);
+      statusText.innerHTML = '<span style="color: #10b981;">Berhasil! Pilih kualitas lalu download.</span>';
+
+    } catch (error) {
+      console.error(error);
+      statusText.innerHTML = `<span style="color: #ff6b6b;">${error.message || 'Terjadi kesalahan. Coba lagi.'}</span>`;
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = '<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg> Download Sekarang!';
+    }
+  });
+
+  // --- RENDER HASIL ---
+  function renderResult(data) {
+    const title = data.title || 'Instagram Media';
+    const thumbnail = data.thumbnail || '';
+    const nickname = data.user?.nickname || data.user?.uid || 'Instagram User';
+    const mediaList = Array.isArray(data.media) ? data.media : [];
+
+    if (mediaList.length === 0 && Array.isArray(data.resources)) {
+      mediaList.push({ type: 'video', resources: data.resources });
+    }
+
+    if (mediaList.length === 0) {
+      throw new Error('Tidak ada media yang bisa diunduh.');
+    }
+
+    mediaList.forEach((mediaItem, index) => {
+      const card = document.createElement('div');
+      card.className = 'media-card';
+
+      // Thumbnail
+      const thumbSrc = mediaItem.thumbnail || thumbnail;
+      if (thumbSrc) {
+        const img = document.createElement('img');
+        img.className = 'media-thumb';
+        img.src = thumbSrc;
+        img.alt = title;
+        img.loading = 'lazy';
+        img.onerror = () => { img.style.display = 'none'; };
+        card.appendChild(img);
+      }
+
+      // Info
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'media-info';
+      infoDiv.innerHTML = `
+        <div class="media-title">${escapeHtml(title)}</div>
+        <div class="media-user">${escapeHtml(nickname)} ${mediaList.length > 1 ? '• Media ' + (index + 1) : ''}</div>
+      `;
+      card.appendChild(infoDiv);
+
+      // Options
+      const optionsDiv = document.createElement('div');
+      optionsDiv.className = 'download-options';
+
+      // Ambil resources yang valid (ada download_url, ada quality, size > 0)
+      const resources = Array.isArray(mediaItem.resources) ? mediaItem.resources : [];
+      const validResources = resources.filter(r =>
+        r.download_url &&
+        r.quality &&
+        r.quality.trim() !== '' &&
+        r.size > 0
+      );
+
+      // Sort by kualitas (paling tinggi dulu)
+      const getQualityNum = (q) => {
+        const m = q.match(/(\d+)/);
+        return m ? parseInt(m[1]) : 0;
+      };
+      validResources.sort((a, b) => getQualityNum(b.quality) - getQualityNum(a.quality));
+
+      if (validResources.length === 0) {
+        const noRes = document.createElement('div');
+        noRes.style.fontSize = '0.85rem';
+        noRes.style.opacity = '0.6';
+        noRes.style.textAlign = 'center';
+        noRes.style.padding = '8px';
+        noRes.innerText = 'Tidak ada link download tersedia.';
+        optionsDiv.appendChild(noRes);
+      } else {
+        // Label
+        const optTitle = document.createElement('div');
+        optTitle.className = 'options-title';
+        optTitle.textContent = `Pilih Kualitas (${validResources.length} pilihan)`;
+        optionsDiv.appendChild(optTitle);
+
+        // Select dropdown
+        const selectWrapper = document.createElement('div');
+        selectWrapper.className = 'select-wrapper';
+
+        const select = document.createElement('select');
+        select.className = 'quality-select';
+
+        validResources.forEach((res, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          const sizeMB = (res.size / (1024 * 1024)).toFixed(1);
+          opt.textContent = `${res.quality} • ${sizeMB} MB`;
+          select.appendChild(opt);
+        });
+
+        // Panah dropdown
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        arrow.setAttribute('class', 'select-arrow');
+        arrow.setAttribute('viewBox', '0 0 24 24');
+        arrow.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+
+        selectWrapper.appendChild(select);
+        selectWrapper.appendChild(arrow);
+        optionsDiv.appendChild(selectWrapper);
+
+        // Tombol download
+        const downloadBtn = document.createElement('button');
+        downloadBtn.className = 'btn-download-final';
+        downloadBtn.innerHTML = `
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Download Kualitas Terpilih</span>
+        `;
+
+        downloadBtn.addEventListener('click', () => {
+          const selectedIndex = parseInt(select.value);
+          const selectedRes = validResources[selectedIndex];
+          if (!selectedRes) return;
+
+          const cleanName = title.replace(/[^a-z0-9]/gi, '_').substring(0, 30).toLowerCase();
+          const filename = `ig_${cleanName}_${selectedRes.quality.replace(/[^a-z0-9]/gi, '')}.${selectedRes.format || 'mp4'}`;
+          downloadMedia(selectedRes.download_url, filename, downloadBtn);
+        });
+
+        optionsDiv.appendChild(downloadBtn);
+      }
+
+      card.appendChild(optionsDiv);
+      resultContainer.appendChild(card);
+    });
+
+    resultContainer.classList.add('show');
+  }
+
+  // --- FUNGSI DOWNLOAD ---
+  async function downloadMedia(url, filename, btnElement) {
+    const originalHTML = btnElement.innerHTML;
+    btnElement.innerHTML = '<span>Mengunduh...</span>';
+    btnElement.disabled = true;
+
+    try {
+      const response = await fetch(url, { mode: 'cors' });
+      if (!response.ok) throw new Error('Fetch failed');
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+
+      statusText.innerHTML = '<span style="color: #10b981;">Berhasil diunduh!</span>';
+      btnElement.innerHTML = originalHTML;
+      btnElement.disabled = false;
+    } catch (err) {
+      console.warn('Fetch CORS gagal, fallback ke direct open:', err);
+      window.open(url, '_blank');
+      statusText.innerHTML = '<span style="color: #ffb86b;">Dibuka di tab baru. Klik kanan video lalu "Simpan".</span>';
+      btnElement.innerHTML = originalHTML;
+      btnElement.disabled = false;
+    }
+  }
+
+  // --- ESCAPE HTML ---
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // --- THEME TOGGLE ---
+  function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+  }
+
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    updateThemeIcon(next);
+  });
+
+  function updateThemeIcon(theme) {
+    if (theme === 'dark') {
+      iconSun.style.display = 'block';
+      iconMoon.style.display = 'none';
+    } else {
+      iconSun.style.display = 'none';
+      iconMoon.style.display = 'block';
+    }
+  }
+
+  // --- SIDEBAR ---
+  function toggleMenu(open) {
+    if (open) {
+      sidebar.classList.add('open');
+      overlay.classList.add('active');
+    } else {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    }
+  }
+
+  openSidebarBtn.addEventListener('click', () => toggleMenu(true));
+  closeSidebarBtn.addEventListener('click', () => toggleMenu(false));
+  overlay.addEventListener('click', () => toggleMenu(false));
+
+  // Enter key pada input
+  igUrlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateBtn.click();
+  });
+
+  init();
+</script>
+</body>
+</html>
